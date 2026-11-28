@@ -1,0 +1,160 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Fail fast on compile errors and run the unit tests before spending time on
+  # the six release builds.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore src/AmLobby/AmLobby.csproj
+
+      - name: Build
+        run: dotnet build src/AmLobby/AmLobby.csproj -c Release --no-restore
+             -warnaserror
+
+      - name: Test
+        run: dotnet test tests/AmLobby.Tests/AmLobby.Tests.csproj -c Release
+             --logger "console;verbosity=normal"
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: linux-x64
+            os: ubuntu-latest
+            artifact: am-lobby-linux-x64
+          - rid: linux-arm64
+            os: ubuntu-24.04-arm
+            artifact: am-lobby-linux-arm64
+          - rid: win-x64
+            os: windows-latest
+            artifact: am-lobby-win-x64
+          - rid: win-arm64
+            os: windows-11-arm
+            artifact: am-lobby-win-arm64
+
+    runs-on: ${{ matrix.os }}
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish (${{ matrix.rid }})
+        run: >
+          dotnet publish src/AmLobby/AmLobby.csproj
+          -c Release
+          -r ${{ matrix.rid }}
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=none
+          -o publish
+
+      # The web UI lives next to the binary, not inside it, because it is
+      # static content served at runtime.
+      - name: Assemble package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/${{ matrix.artifact }}
+          cp -r publish/. dist/${{ matrix.artifact }}/
+          cp README.md LICENSE dist/${{ matrix.artifact }}/ 2>/dev/null || true
+          # Convenience launchers.
+          if [[ "${{ matrix.rid }}" == win-* ]]; then
+            cp scripts/am-lobby.cmd "dist/${{ matrix.artifact }}/"
+          else
+            cp scripts/am-lobby.sh "dist/${{ matrix.artifact }}/"
+            chmod +x "dist/${{ matrix.artifact }}/am-lobby.sh"
+          fi
+
+      - name: Zip (unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          zip -r -9 "${{ matrix.artifact }}.zip" "${{ matrix.artifact }}"
+
+      - name: Zip (windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist/${{ matrix.artifact }}" `
+                           -DestinationPath "dist/${{ matrix.artifact }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  # Nix build, so the flake keeps working and NixOS users get a cache hit.
+  nix:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            accept-flake-config = true
+      - name: Flake check
+        run: nix flake check --no-build --all-systems
+      - name: Build
+        run: nix build .#am-lobby --print-out-paths
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          out="$(nix build .#am-lobby --print-out-paths --no-link)"
+          test -x "$out/bin/am-lobby"
+          "$out/bin/am-lobby" --version || true
+
+  release:
+    needs: [build, nix]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: List artifacts
+        run: ls -R artifacts
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*.zip
+          generate_release_notes: true
+          draft: false

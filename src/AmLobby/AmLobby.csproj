@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>AmLobby</RootNamespace>
+    <AssemblyName>am-lobby</AssemblyName>
+
+    <!-- The web UI contains non-ASCII text; keep config parsing culture-safe. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <Version>2.0.0</Version>
+    <AssemblyTitle>AM游戏大厅</AssemblyTitle>
+    <Product>AM Game Lobby</Product>
+    <Company>AM Lobby (community port)</Company>
+
+    <!-- Windows registry APIs are only called behind an OS check. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <!-- The web UI is runtime content, copied verbatim. -->
+  <ItemGroup>
+    <Content Remove="wwwroot/**" />
+    <None Include="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Single-file publish needs this to embed the web assets. -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>RepositoryUrl</_Parameter1>
+      <_Parameter2>https://github.com/futu2/am-lobby</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>

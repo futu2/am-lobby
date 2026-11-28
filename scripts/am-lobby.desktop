@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=AM游戏大厅
+Name[en]=AM Game Lobby
+Comment=Dota 2 custom-game lobby
+Comment[en]=Browse and join Dota 2 custom game rooms
+Exec=am-lobby
+Icon=applications-games
+Terminal=true
+Categories=Game;
+Keywords=dota;lobby;game;

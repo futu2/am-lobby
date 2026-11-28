@@ -1,0 +1,156 @@
+.room-connection {
+  --signal: #ffc182;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 14px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--signal) 22%, #28252d);
+  border-radius: 10px;
+  background: radial-gradient(ellipse at top left, color-mix(in srgb, var(--signal) 12%, transparent), transparent 75%), #1d1b21;
+}
+
+.room-connection[data-state="gathering"] { --signal: #c8bfce; }
+.room-connection[data-state="starting"] { --signal: #c7b1ff; }
+.room-connection[data-state="ready"] { --signal: #8ee4b7; }
+.room-connection[data-state="waiting"] { --signal: #a7cbff; }
+
+.room-connection.has-action { grid-template-columns: 44px minmax(0, 1fr) auto; }
+
+.connection-action { grid-column: 3; grid-row: 1; align-self: center; justify-self: end; }
+
+/* 块内动作按钮（目前是「重连游戏」）：颜色跟着块的 signal 走——
+   对局已启动＝绿色、启动中＝紫色、等待 Dota 2＝蓝色，协调又不抢「开始对局」的主色。 */
+.room-connection .button.reconnect {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: .875rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--signal) 13%, #19171d);
+  border-color: color-mix(in srgb, var(--signal) 40%, transparent);
+  color: color-mix(in srgb, var(--signal) 78%, #ffffff);
+}
+
+.room-connection .button.reconnect:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--signal) 22%, #19171d);
+  border-color: var(--signal);
+  color: #fff;
+}
+
+.room-connection .button.reconnect:disabled { opacity: .55; }
+.room-connection .button.reconnect .icon { width: 17px; height: 17px; }
+
+.connection-symbol {
+  display: grid;
+  place-content: center;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--signal) 28%, transparent);
+  border-radius: 11px;
+  color: var(--signal);
+  background: color-mix(in srgb, var(--signal) 8%, #19171d);
+}
+
+.connection-symbol span { display: none; }
+.connection-title { color: var(--signal); font-size: .9375rem; font-weight: 700; }
+.connection-description { margin-top: 4px; color: var(--soft, #d3cdd4); font-size: .8125rem; line-height: 1.55; }
+
+.connection-track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--signal) 14%, #211f26);
+}
+
+.connection-track::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--signal) 72%, color-mix(in srgb, var(--signal) 35%, transparent));
+  animation: connection-travel 1.7s linear infinite;
+}
+
+[data-state="gathering"] .connection-track::after { content: none; animation: none; }
+
+[data-state="searching"] .connection-symbol::before,
+[data-state="searching"] .connection-symbol::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+}
+
+[data-state="searching"] .connection-symbol::before {
+  background: conic-gradient(from 305deg, transparent 0 74%, color-mix(in srgb, var(--signal) 56%, transparent) 99%, var(--signal));
+  animation: connection-scan 2s linear infinite;
+}
+
+[data-state="searching"] .connection-symbol::after {
+  border: 1px solid color-mix(in srgb, var(--signal) 58%, transparent);
+  background: radial-gradient(circle, var(--signal) 0 1px, transparent 2px 5px, currentColor 5.5px, transparent 6.5px);
+}
+
+[data-state="starting"] .connection-symbol { gap: 3px; }
+[data-state="starting"] .connection-symbol span {
+  display: block;
+  width: 22px;
+  height: 5px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: radial-gradient(circle at 3px 50%, currentColor 0 1px, transparent 1.5px);
+  animation: connection-indicator 1.5s ease-in-out infinite;
+}
+
+[data-state="ready"] .connection-symbol::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid currentColor;
+  border-radius: 9px;
+  opacity: 0;
+  animation: connection-bloom .7s ease-out both;
+}
+
+[data-state="ready"] .connection-symbol::after {
+  content: "";
+  width: 17px;
+  height: 10px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(-45deg);
+}
+
+[data-state="ready"] .connection-track { background: color-mix(in srgb, var(--signal) 27%, #211f26); }
+[data-state="ready"] .connection-track::after {
+  width: 100%;
+  background: var(--signal);
+  animation: connection-confirm .45s ease-out both;
+}
+
+[data-state="waiting"] .connection-symbol { grid-auto-flow: column; gap: 4px; }
+[data-state="waiting"] .connection-symbol span {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: connection-indicator 1.2s ease-in-out infinite;
+}
+
+.connection-symbol span:nth-child(2) { animation-delay: .16s; }
+.connection-symbol span:nth-child(3) { animation-delay: .32s; }
+
+@keyframes connection-scan { to { transform: rotate(1turn); } }
+@keyframes connection-travel { from { transform: translateX(-100%); } to { transform: translateX(265%); } }
+@keyframes connection-indicator { 0%, 72%, 100% { opacity: .42; } 33% { opacity: 1; } }
+@keyframes connection-bloom { from { transform: scale(.7); opacity: .8; } to { transform: scale(1.42); opacity: 0; } }
+@keyframes connection-confirm { from { opacity: .25; } to { opacity: .85; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .room-connection *, .room-connection *::before, .room-connection *::after { animation: none !important; }
+}

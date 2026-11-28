@@ -1,0 +1,9 @@
+bin/
+obj/
+out/
+result
+publish/
+dist/
+*.user
+.vs/
+.idea/

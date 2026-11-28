@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>使用教程</title>
+  <link rel="stylesheet" href="lobby.css?v=3.0.8">
+  <link rel="stylesheet" href="tutorial.css?v=3.0.0">
+  <script src="/bridge.js"></script>
+  <script src="i18n.js?v=3.0.0" defer></script>
+  <script src="tutorial.js?v=3.0.0" defer></script>
+</head>
+<body class="tutorial-page">
+  <svg id="tutorial-icons" class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="guide-book" viewBox="0 0 24 24"><path d="M12 6.5C9.5 4.5 6 4 3 5v13c3-1 6.5-.5 9 1.5m0-13c2.5-2 6-2.5 9-1.5v13c-3-1-6.5-.5-9 1.5m0-13v13"/></symbol>
+    <symbol id="guide-arrow" viewBox="0 0 24 24"><path d="M5 12h13m-5-5 5 5-5 5"/></symbol>
+    <symbol id="guide-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="guide-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.1"/></symbol>
+  </svg>
+  <main class="content"><a id="tutorial-return" href="index.html#lobby" class="button secondary" data-i18n>返回大厅</a></main>
+
+  <dialog class="tutorial-dialog" id="tutorial" aria-labelledby="tutorial-title">
+    <header class="tutorial-header">
+      <div class="tutorial-heading">
+        <span class="tutorial-heading-icon"><svg class="icon" aria-hidden="true"><use href="#guide-book"/></svg></span>
+        <h2 id="tutorial-title" data-i18n>使用教程</h2>
+      </div>
+      <form method="dialog"><button type="submit" class="icon-button" aria-label="关闭" data-i18n-aria><svg class="icon" aria-hidden="true"><use href="#guide-close"/></svg></button></form>
+    </header>
+    <div class="tutorial-layout">
+      <nav class="tutorial-steps" aria-label="教程步骤" data-i18n-aria>
+        <button type="button" data-step="0" aria-controls="tutorial-account" aria-current="step"><span class="tutorial-step-number">1</span><span>登录客户端</span></button>
+        <button type="button" data-step="1" aria-controls="tutorial-helper"><span class="tutorial-step-number">2</span><span>确认本机账号</span></button>
+        <button type="button" data-step="2" aria-controls="tutorial-game"><span class="tutorial-step-number">3</span><span>进入对局</span></button>
+      </nav>
+      <div class="tutorial-content">
+        <section id="tutorial-account" aria-labelledby="tutorial-account-title">
+          <h3 id="tutorial-account-title" tabindex="-1">先在本机登录 Steam 或蒸汽平台</h3>
+          <p class="tutorial-copy">打开游戏大厅前，请先在本机登录 Steam 或蒸汽平台客户端。<br>
+            大厅会自动识别当前登录的账号并直接进入，不需要注册，也不需要输入用户名和密码。</p>
+          <p class="tutorial-note"><svg class="icon" aria-hidden="true"><use href="#guide-info"/></svg><span>大厅会为每个 Steam 账号自动建立大厅账号，凭据由程序保管，你无需记忆。</span></p>
+        </section>
+        <section id="tutorial-helper" aria-labelledby="tutorial-helper-title" hidden>
+          <h3 id="tutorial-helper-title" tabindex="-1">确认本机 Steam 账号</h3>
+          <p class="tutorial-copy">在「账号设置」可以查看当前识别的 Steam 账号、昵称和好友 ID。<br>
+            如果切换了 Steam 账号，重新打开大厅即可，账号会自动同步。</p>
+          <p class="tutorial-note"><svg class="icon" aria-hidden="true"><use href="#guide-info"/></svg><span>大厅直接读取本机 Steam 与 Dota 2 的数据，不需要安装任何辅助程序，也不需要浏览器授权。</span></p>
+        </section>
+        <section id="tutorial-game" aria-labelledby="tutorial-game-title" hidden>
+          <h3 id="tutorial-game-title" tabindex="-1">选择游戏并进入对局</h3>
+          <p class="tutorial-copy">选择游戏后，可以快速匹配、创建或加入房间。<br>
+            对局启动后客户端会通过 Steam 自动连接服务器，掉线时可在房间内点击「重连游戏」。</p>
+          <figure class="tutorial-figure">
+            <img src="assets/tutorial/enter-game.png" alt="游戏大厅 → 快速匹配或创建房间" data-i18n-alt>
+            <figcaption>游戏大厅 → 快速匹配或创建房间</figcaption>
+          </figure>
+          <p class="tutorial-note"><svg class="icon" aria-hidden="true"><use href="#guide-info"/></svg><span>如果地图缺失或有更新，先在大厅点击「下载」或「更新」。</span></p>
+        </section>
+      </div>
+    </div>
+    <footer class="tutorial-footer">
+      <button class="button quiet" type="button" id="tutorial-previous" hidden><svg class="icon tutorial-back-arrow" aria-hidden="true"><use href="#guide-arrow"/></svg><span data-i18n>上一步</span></button>
+      <button class="button tutorial-next" type="button" id="tutorial-next"><span>下一步</span><svg class="icon" aria-hidden="true"><use href="#guide-arrow"/></svg></button>
+    </footer>
+  </dialog>
+</body>
+</html>
