@@ -11,17 +11,17 @@ Windows-only WPF + WebView2 application; this project runs the same lobby on
 
 ## Download
 
-Grab a zip from [Releases](../../releases):
+**[Latest release →](https://github.com/futu2/am-lobby/releases/latest)**
 
 | Platform | File | Extract, then |
 |---|---|---|
-| Windows 10/11 (x64) | `am-lobby-win-x64.zip` | double-click `am-lobby.cmd` |
-| Windows on ARM | `am-lobby-win-arm64.zip` | double-click `am-lobby.cmd` |
-| Linux (x64) | `am-lobby-linux-x64.zip` | `./am-lobby.sh` |
-| Linux (arm64) | `am-lobby-linux-arm64.zip` | `./am-lobby.sh` |
-| macOS Intel / Apple Silicon | `am-lobby-osx-*.zip` | `./am-lobby` (untested, see below) |
+| Windows 10/11 (x64) | [am-lobby-win-x64.zip](https://github.com/futu2/am-lobby/releases/latest/download/am-lobby-win-x64.zip) | double-click `am-lobby.cmd` |
+| Windows on ARM | [am-lobby-win-arm64.zip](https://github.com/futu2/am-lobby/releases/latest/download/am-lobby-win-arm64.zip) | double-click `am-lobby.cmd` |
+| Linux (x64) | [am-lobby-linux-x64.zip](https://github.com/futu2/am-lobby/releases/latest/download/am-lobby-linux-x64.zip) | `./am-lobby.sh` |
+| Linux (arm64) | [am-lobby-linux-arm64.zip](https://github.com/futu2/am-lobby/releases/latest/download/am-lobby-linux-arm64.zip) | `./am-lobby.sh` |
 
-No .NET runtime needed — the builds are self-contained single files (~48 MB).
+No .NET runtime needed — each build is a self-contained single file, ~45 MB
+compressed.
 Extract the **whole** archive; the `wwwroot/` directory next to the binary is
 the lobby UI.
 
@@ -116,8 +116,8 @@ The vendor's variable names are preserved, so existing scripts keep working.
 
 ## How it works
 
-The original client — which I analysed before writing any of this — is a thin
-shell around something much simpler:
+Before writing any of this I reverse-engineered the vendor's `LobbySetup.exe`,
+and it turned out to be a thin shell around something much simpler:
 
 > **The entire lobby is a web app.** A local ASP.NET Core (Kestrel) server serves
 > `wwwroot/` — plain HTML/CSS/JS — to a WebView2 control, and proxies `/api/*` to
@@ -208,7 +208,7 @@ If you package this for Nix, two things matter:
 
 | | |
 |---|---|
-| Linux x64 | ✅ tested end-to-end (Steam detection, lobby API, UI render) |
+| Linux x64 | ✅ **verified from the published release zip**: Steam detection, live lobby API, UI render |
 | Linux arm64 | ⚠️ builds; untested |
 | Windows x64 | ⚠️ builds; **not yet tested on real hardware** — see below |
 | Windows arm64 | ⚠️ builds; untested |
