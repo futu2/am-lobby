@@ -21,7 +21,7 @@
 
           am-lobby = pkgs.stdenv.mkDerivation (finalAttrs: {
             pname = "am-lobby";
-            version = "2.0.1";
+            version = "2.0.2";
 
             src = ./.;
 
