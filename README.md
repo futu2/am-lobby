@@ -181,6 +181,50 @@ URL — the same mechanism Steam uses for browser links.
 
 ---
 
+## Troubleshooting
+
+### "暂时无法确认地图版本" — cannot join games
+
+Since the vendor's **2.1.x** client release (2026-11-28, `minVersion: 1.5.0`),
+the lobby backend answers
+
+```
+GET /api/games/{id}/workshop-version  ->  {"manifest": null}
+```
+
+for **every** game and every account. The web UI's join button refuses to work
+when it cannot compare your local map version against that value, which is what
+"暂时无法确认地图版本，请稍后重试。" means.
+
+The backend still accepts joins: it only requires the `X-Lobby-Workshop-Manifest`
+header to be present, which the page fills in from *your local* Steam install.
+
+So this client answers that question locally. `appworkshop_570.acf` records both
+the installed manifest and Steam's `latest_manifest`; the proxy substitutes the
+latter when the server returns null:
+
+```
+server:  {"manifest": null}
+proxy :  {"manifest": "4981321815151273046"}   <- from local ACF
+```
+
+An outdated map is still reported as outdated, because `latest_manifest` is
+compared against the installed manifest.
+
+To disable the substitution and see the raw backend response:
+
+```sh
+AM_LOBBY_NO_VERSION_FALLBACK=1 am-lobby
+```
+
+### Other messages
+
+| Message | Meaning |
+|---|---|
+| 请先在 Steam 中安装此地图。 | That game's Workshop item is not in `appworkshop_570.acf` — subscribe in Steam. |
+| 请先在 Steam 中更新此地图。 | `latest_manifest` differs from the installed manifest — let Steam update it. |
+| 未找到 Dota 2 安装清单 appworkshop_570.acf。 | Server says no Workshop manifest; the Steam install or library is wrong. |
+
 ## Notes on the backend
 
 Worth stating plainly: `POST /api/desktop/session` issues a bearer token for

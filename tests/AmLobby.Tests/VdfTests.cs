@@ -175,3 +175,73 @@ public class SteamLayoutTests
     [Fact]
     public void NormalizeRejectsEmpty() => Assert.Null(SteamLayout.Normalize("  "));
 }
+
+public class WorkshopManifestTests
+{
+    // The real shape written by Steam since the 2.1.x client, including the
+    // WorkshopItemDetails block that carries latest_manifest.
+    private const string Acf = """
+        "AppWorkshop"
+        {
+            "appid"     "570"
+            "WorkshopItemsInstalled"
+            {
+                "2630173567"
+                {
+                    "size"          "1115570700"
+                    "timeupdated"   "1796984859"
+                    "manifest"      "4981321815151273046"
+                }
+            }
+            "WorkshopItemDetails"
+            {
+                "2630173567"
+                {
+                    "manifest"          "4981321815151273046"
+                    "latest_manifest"   "4981321815151273046"
+                }
+            }
+        }
+        """;
+
+    private static (string Installed, string Latest) Parse(string acf, string id)
+    {
+        var root = VdfNode.Parse(acf)!.Node("AppWorkshop")!;
+        var installed = root.Node("WorkshopItemsInstalled")!.Node(id)!.String("manifest")!;
+        var latest = root.Node("WorkshopItemDetails")!.Node(id)!.String("latest_manifest")!;
+        return (installed, latest);
+    }
+
+    [Fact]
+    public void ReadsInstalledAndLatest()
+    {
+        var (installed, latest) = Parse(Acf, "2630173567");
+        Assert.Equal("4981321815151273046", installed);
+        Assert.Equal("4981321815151273046", latest);
+    }
+
+    [Fact]
+    public void ExpectedPrefersLatestAndFallsBackToInstalled()
+    {
+        var both = new WorkshopInfo("/x.acf",
+            new Dictionary<string, string> { ["1"] = "111" },
+            new Dictionary<string, string> { ["1"] = "222" });
+        Assert.Equal("222", both.Expected("1"));
+        Assert.Equal("111", both.Installed("1"));
+
+        var onlyInstalled = new WorkshopInfo("/x.acf",
+            new Dictionary<string, string> { ["1"] = "111" },
+            new Dictionary<string, string>());
+        Assert.Equal("111", onlyInstalled.Expected("1"));
+    }
+
+    [Fact]
+    public void ExpectedIsNullForUnknownItem()
+    {
+        var info = new WorkshopInfo("/x.acf",
+            new Dictionary<string, string>(),
+            new Dictionary<string, string>());
+        Assert.Null(info.Expected("999"));
+        Assert.Null(info.Installed("999"));
+    }
+}

@@ -121,11 +121,27 @@ public static class SteamLayout
                 }
             }
 
+            // Newer Steam clients also record the newest known manifest per item.
+            // It is the server-independent answer to "what version should we run?".
+            var latest = new Dictionary<string, string>(StringComparer.Ordinal);
+            var details = root.Node("WorkshopItemDetails");
+            if (details != null)
+            {
+                foreach (var (id, child) in details.Nodes)
+                {
+                    if (!AddressRules.IsNumericId(id)) continue;
+                    var manifest = child.String("latest_manifest")
+                                   ?? child.String("manifest");
+                    if (manifest is { Length: > 0 } && AddressRules.IsNumericId(manifest))
+                        latest[id] = manifest;
+                }
+            }
+
             var written = File.GetLastWriteTimeUtc(path);
             if (written >= bestTime)
             {
                 bestTime = written;
-                best = new WorkshopInfo(path, items);
+                best = new WorkshopInfo(path, items, latest);
             }
         }
         return best;

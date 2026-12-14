@@ -9,7 +9,7 @@ namespace AmLobby.Bridge;
 /// Forwards <c>/api/*</c> to the lobby backend, attaching the bearer token and the
 /// headers the server expects. Same contract as the original LobbyProxy.
 /// </summary>
-public sealed class LobbyProxy(LobbySession session) : IDisposable
+public sealed class LobbyProxy(LobbySession session, AmLobby.Platform.IPlatform platform) : IDisposable
 {
     private static readonly HashSet<string> ForwardedHeaders = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -75,6 +75,17 @@ public sealed class LobbyProxy(LobbySession session) : IDisposable
 
             if (response.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.NotModified)
                 return;
+
+            // The lobby backend has returned {"manifest":null} for every game since the
+            // 2.1.x client release, and the web UI blocks joining when it cannot tell
+            // whether the local map is current ("暂时无法确认地图版本"). Answer that one
+            // question locally from appworkshop_570.acf instead of failing.
+            if (response.StatusCode == HttpStatusCode.OK &&
+                TryGetWorkshopVersionGameId(context.Request.Path.Value, out var gameId) &&
+                await TryWritePatchedWorkshopVersionAsync(context, response, gameId))
+            {
+                return;
+            }
 
             await response.Content.CopyToAsync(context.Response.Body, context.RequestAborted);
         }
@@ -155,6 +166,80 @@ public sealed class LobbyProxy(LobbySession session) : IDisposable
         {
             return (502, JsonSerializer.Serialize(new { error = "大厅服务端暂不可用，请稍后重试。" }));
         }
+    }
+
+    /// <summary>Matches <c>/api/games/{id}/workshop-version</c> and returns the id.</summary>
+    private static bool TryGetWorkshopVersionGameId(string? path, out string gameId)
+    {
+        gameId = "";
+        if (string.IsNullOrEmpty(path)) return false;
+
+        const string prefix = "/api/games/";
+        const string suffix = "/workshop-version";
+        if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return false;
+
+        var id = path[prefix.Length..^suffix.Length];
+        if (!AmLobby.Platform.AddressRules.IsNumericId(id)) return false;
+
+        gameId = id;
+        return true;
+    }
+
+    /// <summary>
+    /// If the backend answered with a null/absent manifest, substitute the locally known
+    /// version and write the response. Returns false when the caller should pass the
+    /// original response through untouched.
+    /// </summary>
+    private async Task<bool> TryWritePatchedWorkshopVersionAsync(
+        HttpContext context, HttpResponseMessage response, string gameId)
+    {
+        if (Environment.GetEnvironmentVariable("AM_LOBBY_NO_VERSION_FALLBACK") == "1")
+            return false;
+
+        var text = await response.Content.ReadAsStringAsync(context.RequestAborted);
+        if (!TryReadManifest(text, out var manifest) || !string.IsNullOrEmpty(manifest))
+            return false;
+
+        var local = LocalManifest(gameId);
+        if (string.IsNullOrEmpty(local))
+            return false;   // nothing better to offer; let the page show its own error
+
+        var payload = Encoding.UTF8.GetBytes(
+            JsonSerializer.Serialize(new { manifest = local }));
+
+        context.Response.StatusCode = 200;
+        context.Response.ContentType = "application/json; charset=utf-8";
+        context.Response.ContentLength = payload.Length;
+        await context.Response.Body.WriteAsync(payload, context.RequestAborted);
+        return true;
+    }
+
+    private static bool TryReadManifest(string json, out string? manifest)
+    {
+        manifest = null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return false;
+            if (!doc.RootElement.TryGetProperty("manifest", out var el)) return true;
+            manifest = el.ValueKind == JsonValueKind.String ? el.GetString() : null;
+            return true;
+        }
+        catch (JsonException) { return false; }
+    }
+
+    /// <summary>
+    /// The map version the local Steam install expects for a Workshop item. Prefers
+    /// <c>latest_manifest</c> (what Steam last saw upstream); falls back to the installed
+    /// manifest, so a genuinely outdated map is still reported as outdated.
+    /// </summary>
+    private string? LocalManifest(string workshopId)
+    {
+        var user = platform.Probe().User;
+        var libraries = platform.Libraries(user);
+        var workshop = platform.Workshop(libraries);
+        return workshop?.Expected(workshopId) ?? workshop?.Installed(workshopId);
     }
 
     private static async Task WriteError(HttpContext context, int status, string message)

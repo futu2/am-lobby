@@ -6,7 +6,25 @@ public sealed record SteamProbe(bool Detected, SteamUser? User, string Detail);
 
 public sealed record DotaInstall(string InstallDir, string Library);
 
-public sealed record WorkshopInfo(string ManifestPath, Dictionary<string, string> Items);
+public sealed record WorkshopInfo(
+    string ManifestPath,
+    Dictionary<string, string> Items,
+    Dictionary<string, string> Latest)
+{
+    /// <summary>
+    /// The manifest the lobby expects for this Workshop id, derived locally.
+    ///
+    /// Steam writes <c>WorkshopItemDetails[&lt;id&gt;].latest_manifest</c> — the newest
+    /// manifest it knows about — alongside the installed one. That lets us decide
+    /// "is this map current?" without asking the lobby backend, which since the
+    /// 2.1.x client release returns <c>{"manifest":null}</c> for every game.
+    /// </summary>
+    public string? Expected(string workshopId) =>
+        Latest.GetValueOrDefault(workshopId) ?? Items.GetValueOrDefault(workshopId);
+
+    /// <summary>The manifest actually installed on disk, or null.</summary>
+    public string? Installed(string workshopId) => Items.GetValueOrDefault(workshopId);
+}
 
 /// <summary>
 /// Everything that differs between Windows and Linux.
