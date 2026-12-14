@@ -109,6 +109,8 @@ Ctrl+C to stop.
 | `LOBBY_CLIENT_PORT` | fixed port (default: random free port) |
 | `LOBBY_CLIENT_SERVER` | override the lobby backend URL |
 | `LOBBY_CLIENT_NO_BROWSER=1` | don't open a browser automatically |
+| `AM_LOBBY_NO_AUTOSTART=1` | don't launch Dota 2 on startup |
+| `AM_LOBBY_NO_VERSION_FALLBACK=1` | pass `/workshop-version` through unmodified |
 
 The vendor's variable names are preserved, so existing scripts keep working.
 
@@ -180,6 +182,32 @@ URL — the same mechanism Steam uses for browser links.
 `steamcmd +workshop_download_item 570 <id>`.
 
 ---
+
+## Dota 2 startup
+
+The vendor's page assumes Dota 2 is already running — it never asks the host to
+start it, and only prints the static reminder "请保持 Dota 2 处于运行状态". That
+is why the original client appeared to "not detect" anything.
+
+This port fixes that in two places:
+
+1. **On launch** it checks the local Steam install and, if Dota 2 is installed
+   but not running, asks Steam to start it (`steam://rungameid/570`). First
+   start can take a minute or two to warm up. Disable with
+   `AM_LOBBY_NO_AUTOSTART=1`.
+2. **A small status strip** (bottom-right, injected by `/bridge.js` — the
+   vendor's JS is untouched) polls `/desktop/v2/status` every 5 s and shows:
+
+   | Situation | Shown |
+   |---|---|
+   | Steam not logged in | 未检测到已登录的 Steam 客户端 |
+   | Dota 2 not installed | 未检测到 Dota 2 安装 |
+   | Dota 2 installed, not running | **Dota 2 未运行** + 启动 Dota 2 button |
+   | Dota 2 running | strip hidden |
+
+The button calls `POST /desktop/v2/dota2/start`, which returns `202` when the
+launch request was accepted, `412` if Dota 2 is not installed, `409` if Steam is
+not logged in.
 
 ## Troubleshooting
 
